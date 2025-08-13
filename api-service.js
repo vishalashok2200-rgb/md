@@ -35,6 +35,45 @@ class ApiService {
         }
     }
 
+    // Analyze with Flask when an image is present (multipart/form-data)
+    async analyzeWithFlask(symptoms, file) {
+        if (!this.config.FLASK_API_BASE_URL || !this.config.FLASK_ANALYZE_ENDPOINT) {
+            throw new Error('Flask API not configured.');
+        }
+        if (!symptoms || symptoms.trim().length < 10) {
+            throw new Error('Please provide more detailed symptoms (at least 10 characters)');
+        }
+        const url = `${this.config.FLASK_API_BASE_URL}${this.config.FLASK_ANALYZE_ENDPOINT}`;
+        const formData = new FormData();
+        formData.append('symptoms', symptoms);
+        if (file) formData.append('image', file);
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), this.config.REQUEST_TIMEOUT || 30000);
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData,
+                signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            if (!response.ok) {
+                const errText = await response.text().catch(()=> '');
+                throw new Error(`Flask API error (${response.status}): ${errText || 'Unknown error'}`);
+            }
+            const analysis = await response.json();
+            // Normalize and ensure required fields
+            const requiredFields = ['riskLevel', 'probableCauses', 'precautions', 'homeRemedies'];
+            requiredFields.forEach(f => { if (!(f in analysis)) throw new Error('Invalid Flask response'); });
+            analysis.timestamp = new Date().toISOString();
+            analysis.symptoms = this.lastAnalyzedSymptoms || symptoms;
+            return analysis;
+        } catch (err) {
+            clearTimeout(timeoutId);
+            throw err;
+        }
+    }
+
     // Make API call with retry logic
     async makeApiCall(symptoms) {
         const maxRetries = this.config.MAX_RETRIES;

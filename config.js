@@ -10,6 +10,10 @@ const CONFIG = {
     MEDICAL_API_URL: 'https://api.healthcare.com/v1/symptoms', // Placeholder medical API
     RAPID_API_URL: 'https://symptom-checker.p.rapidapi.com/analyze', // RapidAPI symptom checker
     
+    // Flask Backend (for ML image processing)
+    FLASK_API_BASE_URL: 'http://localhost:5000',
+    FLASK_ANALYZE_ENDPOINT: '/analyze', // POST multipart/form-data { symptoms, image }
+    
     // API Headers
     getHeaders() {
         return {

@@ -164,6 +164,7 @@ function initSymptomPage() {
     const analyseBtn = document.getElementById('analyseBtn');
     const btnText = document.getElementById('btnText');
     const loadingSpinner = document.getElementById('loadingSpinner');
+    const imageInput = document.getElementById('symptomImage');
     // Voice input setup
     const micBtn = document.getElementById('micBtn');
     const micStatus = document.getElementById('micStatus');
@@ -233,6 +234,11 @@ function initSymptomPage() {
             alert('Please describe your symptoms.');
             return;
         }
+        const file = imageInput && imageInput.files && imageInput.files[0] ? imageInput.files[0] : null;
+        if (file && file.size > 8 * 1024 * 1024) { // 8MB limit
+            alert('Image is too large. Please upload a file under 8MB.');
+            return;
+        }
         
         // Show loading state
         analyseBtn.disabled = true;
@@ -242,8 +248,13 @@ function initSymptomPage() {
         try {
             console.log('🚀 Starting symptom analysis...');
             console.log('📝 Symptoms:', symptoms);
-            
-            const analysis = await analyzeSymptoms(symptoms);
+            let analysis;
+            if (file) {
+                console.log('🖼️ Image attached:', { name: file.name, size: file.size });
+                analysis = await window.apiService.analyzeWithFlask(symptoms, file);
+            } else {
+                analysis = await analyzeSymptoms(symptoms);
+            }
             
             console.log('📊 Analysis results:', analysis);
             
